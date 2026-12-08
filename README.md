@@ -123,8 +123,7 @@ corresponding author on reasonable request.
 
 ## Citation
 
-See `CITATION.cff`. The code submitted with the first version of the manuscript is kept under the
-tag `v1-submitted`.
+See `CITATION.cff`.
 
 ## Licence
 
