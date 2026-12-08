@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this code, please cite the article below."
-title: "Hybrid Hydrology-AI Framework for Probabilistic Flood Hazard Assessment under CMIP6 Scenarios (code and data)"
+title: "AHEAD: Assessing Hazard and Exposure under climate-Altered Discharge (code)"
 authors:
   - family-names: Debbarma
     given-names: Sagar
@@ -12,10 +12,12 @@ authors:
     given-names: Aditi
     affiliation: "North Eastern Regional Institute of Science and Technology (NERIST)"
 license: MIT
-version: 1.0.0
+version: 2.0.0
+date-released: "2026-12-08"
+repository-code: "https://github.com/sagarbd33/Hybrid-Hydrology-AI-Flood-Hazard"
 preferred-citation:
   type: article
-  title: "A Hybrid Hydrology-AI Framework with Terrain-Based Inundation Modeling for Probabilistic Flood Hazard-Exposure Assessment under CMIP6 Scenarios"
+  title: "AHEAD: a novel hybrid framework translating climate projections into local-scale flood hazard and exposure in a data-scarce mountain basin"
   authors:
     - family-names: Debbarma
       given-names: Sagar
@@ -23,5 +25,5 @@ preferred-citation:
       given-names: Arnab
     - family-names: Bhadra
       given-names: Aditi
-  journal: "Computers & Geosciences"
+  journal: "Hydrological Sciences Journal"
   notes: "Submitted"

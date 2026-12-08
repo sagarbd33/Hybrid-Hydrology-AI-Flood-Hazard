@@ -1,52 +1,97 @@
-# Hybrid Hydrology–AI Framework for Probabilistic Flood Hazard under CMIP6 Scenarios
+# AHEAD: Assessing Hazard and Exposure under climate-Altered Discharge
 
-Code, trained models and data for:
+Code for:
 
-> Debbarma, S., Bandyopadhyay, A., Bhadra, A. *A Hybrid Hydrology–AI Framework with
-> Terrain-Based Inundation Modeling for Probabilistic Flood Hazard–Exposure Assessment
-> under CMIP6 Scenarios.* Submitted to *Computers & Geosciences*.
+> Debbarma, S., Bandyopadhyay, A., Bhadra, A. *AHEAD: a novel hybrid framework translating
+> climate projections into local-scale flood hazard and exposure in a data-scarce mountain basin.*
+> Submitted to *Hydrological Sciences Journal*.
 
-**Study area:** Tlawng River basin above the Bairabi gauge, Mizoram, India.
+**Study area:** Tlawng River Basin above the Bairabi gauge, Mizoram, India.
 
 **Contact:** Sagar Debbarma (sagarbd33@gmail.com), Department of Agricultural Engineering,
 North Eastern Regional Institute of Science and Technology (NERIST), Arunachal Pradesh, India.
 
+The repository contains code only. No observed or model data are included (see [Data](#data)).
+
 ## Workflow
 
-The framework is split into five modules, each in its own folder. Each module's outputs
-are the next module's inputs.
+AHEAD carries CMIP6 projections through to flood hazard and exposure in four modules (Fig. 2 of the paper).
 
 ```
-1. GCM ranking and bias correction    NEX-GDDP-CMIP6 -> top-ranked GCMs, XGBoost bias correction
-        |  bias-corrected rainfall, temperature, solar radiation
-        v
-2. HEC-HMS                            calibrated SMA/Clark/Muskingum model, historical + SSP245/SSP585 runs
-        |  simulated daily discharge
-        v
-3. Hybrid HEC-HMS–GRU                 GRU post-processor of HEC-HMS discharge (hybrid vs standalone)
-        |  projected daily discharge at Bairabi, 1986-2014 and 2015-2099
-        v
-4. XGBoost rating curve               discharge -> water level (least squares vs XGBoost)
-        |  projected daily water level
-        v
-5. Flood frequency analysis           Mann-Kendall / Sen's slope, L-moment frequency analysis,
-                                      Gumbel design stages for hazard classes H1-H4
+A  Climate forcing        NEX-GDDP-CMIP6 -> GCM ranking -> quantile-trained XGBoost bias correction (QDM)
+        |  bias-corrected rainfall, temperature and solar radiation, five GCMs
+B  Streamflow             HEC-HMS (SMA, Clark, Muskingum) -> hybrid HEC-HMS–GRU
+        |  daily discharge at Bairabi, 1986–2014 and 2021–2099, per GCM
+C  Stage and frequency    Bayesian power-law rating curve with change-point detection
+                          -> annual maximum stage -> trends -> GEV flood frequency analysis
+        |  design water levels of the hazard classes H1–H4
+D  Inundation, exposure   terrain-based cost-distance mapping and exposure overlay (ArcGIS, see below)
 ```
 
-| Module | Paper sections | Tables / figures | Main language / tools |
-|---|---|---|---|
-| [1. GCM ranking and bias correction](1.%20GCM%20ranking%20and%20bias%20correction) | 2.3, 4.1 | Eq. 1, Table 4 | Python (XGBoost), Google Earth Engine (JavaScript) |
-| [2. HEC-HMS](2.%20HEC-HMS) | 3.1 | Table 2 | Python, HEC-HMS 4.10, HEC-DSS (pydsstools) |
-| [3. Hybrid HEC-HMS–GRU](3.%20Hybrid%20HEC-HMS%E2%80%93GRU) | 3.1, 4.2, 4.4 | Tables 3, 5 | Python (TensorFlow/Keras) |
-| [4. XGBoost rating curve](4.%20XGBoost%20rating%20curve) | 3.2, 4.3, 4.4 | Table 6, Fig. 8 | Python (XGBoost, SciPy) |
-| [5. Flood frequency analysis](5.%20Flood%20frequency%20analysis) | 3.3, 4.4, 4.5 | Tables 7, 8, Figs. 11, 12 | Python (SciPy); replaces HEC-SSP 2.3 |
+## Scripts
 
-Each module folder has its own `README.md` with the method, run instructions, folder
-contents and data notes.
+Run the scripts in numerical order. Each script reads the outputs of the earlier ones.
+
+| Script | Purpose | Paper |
+|---|---|---|
+| `gee/01_nexgddp_cmip6_all_models.js` | NEX-GDDP-CMIP6 daily basin means, all models, historical (for ranking) | 2.3 |
+| `gee/02_nexgddp_cmip6_top5.js` | Basin means of the selected GCMs, SSP245 and SSP585 | 2.3 |
+| `gee/03_nexgddp_cmip6_hechms_inputs.js` | Rainfall at the 12 gauges and sub-basin mean temperature (HEC-HMS inputs) | 2.3 |
+| `gee/04_cpc_subbasin_temperature.js` | Observed CPC sub-basin mean temperature | 2.2 |
+| `scripts/01_areal_rainfall.py` | Rain-gauge quality control, Thiessen areal rainfall, observed basin forcing | 2.2 |
+| `scripts/02_rank_gcms.py` | Rank Score (Eq. 1), five GCMs per variable and their weights | 3.1, 4.1, Fig. 3, Table 4 |
+| `scripts/03_bias_correction_xgboost.py` | Quantile-trained XGBoost transfer tables, basin means | 3.1 |
+| `scripts/03b_bias_correction_station.py` | Same, rainfall at each gauge | 3.1, 4.1 |
+| `scripts/03c_bias_correction_subbasin.py` | Same, mean temperature of each sub-basin | 3.1, 4.1 |
+| `scripts/04_bias_correction_comparison.py` | Raw vs quantile mapping vs XGBoost on 2006–2014, extreme indices | 4.1, Fig. 4, Table 4 |
+| `scripts/05_apply_bias_correction.py` | Quantile delta mapping of the projections, forcing sets for the GRU | 3.1, 4.1 |
+| `scripts/05b_apply_bias_correction_station.py` | Same, gauge rainfall for HEC-HMS | 3.1 |
+| `scripts/05c_apply_bias_correction_subbasin.py` | Same, sub-basin temperature for HEC-HMS | 3.1 |
+| `scripts/06_hms_cmip6_runs.py` | 15 HEC-HMS runs (5 GCMs × historical, SSP245, SSP585) | 3.2 |
+| `scripts/06b_train_hybrid_gru.py` | Training of the hybrid HEC-HMS–GRU network (2018–2020) and its evaluation, including 2021 | 3.2, 4.2, Table 5 |
+| `scripts/07_gru_cmip6.py` | Hybrid HEC-HMS–GRU discharge for the 15 runs | 3.2, 4.4 |
+| `scripts/08_rating_curve_fit.py` | Rating shifts (PELT), Bayesian rating curve (MCMC), tests against XGBoost | 3.3, 4.3, Table 6 |
+| `scripts/08b_stage_projection.py` | Daily and annual maximum stage, ensemble mean of the GCMs | 3.3, 4.4 |
+| `scripts/08c_paper_figures.py` | Figures 8, 9 and 10 | 4.3, 4.4 |
+| `scripts/08d_trend_analysis.py` | Period changes, Mann–Kendall and Sen's slope | 3.3, 4.4, Table 7 |
+| `scripts/09_flood_frequency.py` | L-moment frequency analysis, goodness of fit, return levels, non-stationarity check | 3.4, 4.5, Table 8, Figs. 11, 12 |
+
+Each Python script is written in Spyder cells (`#%%`). Set the project folder once at the top of
+each script:
+
+```python
+BASE = Path(r"C:\Users\AE-lab\Downloads\Paper 6")
+```
+
+### Steps carried out outside these scripts
+
+* **HEC-HMS calibration** (Section 3.2) was done in the HEC-HMS 4.10 interface. Script 06 copies the
+  calibrated project (`HEC-HMS/HMS_Projects/Observed_CalVal`) and changes only the forcing.
+* **Inundation mapping and exposure** (Sections 3.5, 3.6) were done in ArcGIS 10.5: sink filling,
+  slope cost raster, Cost Distance from the river network, depth condition and Region Group,
+  then overlay of the hazard classes on buildings, roads and critical facilities.
+
+## Expected folder layout
+
+```
+<BASE>/
+├── Observed Data/      ObservedPr.csv, Tlawng_Temp_Min_Max_CPC.csv, Solar_Radiation_Tlawng_ERA5.csv,
+│                       Subbasin_TAVG_CPC_1984_2014.csv, Stage_Discharge.csv, Discharge Obs.csv
+├── Rainfall_Lat_Lon.csv, Tlawng Subbasin.zip
+├── CMIP6/              Areal_historical_<model>_1984_2014.csv
+│   ├── SSPs/           Areal_<ssp>_<model>_2015_2099.csv
+│   ├── Stationwise/    Station_PR_historical_<model>_1984_2014.csv   (+ SSPs/)
+│   └── Subbasin/       Subbasin_TAVG_historical_<model>_1984_2014.csv (+ SSPs/)
+├── HEC-HMS/            HEC-HMS-4.10/, HMS_Projects/Observed_CalVal/
+├── GRU/HEC-HMS-GRU/    GRU_training_2018_2020.csv, GRU_validation_2021.csv
+│                       (Date, precip, tmin, tmax, srad, simdischarge, discharge);
+│                       Model_GRU.keras and Scaler_GRU.pkl are written by 06b
+└── Results/            created by the scripts (01_observed … 09_flood_frequency, Figures)
+```
 
 ## Installation
 
-Python 3.10–3.13.
+Python 3.10–3.12.
 
 ```
 git clone https://github.com/sagarbd33/Hybrid-Hydrology-AI-Flood-Hazard.git
@@ -54,88 +99,33 @@ cd Hybrid-Hydrology-AI-Flood-Hazard
 pip install -r requirements.txt
 ```
 
-Each module also has its own `requirements.txt` if you only need one module.
-
-HEC-HMS 4.10 (free from the U.S. Army Corps of Engineers) is needed only to re-run the
-hydrological simulations of Module 2. It is not included in the repository; see
-`2. HEC-HMS/README.md`.
-
-## Quick test (about 1 minute)
-
-All five quick tests at once:
-
-```
-python run_all_quick_tests.py
-```
-
-Or one module:
-
-```
-cd "3. Hybrid HEC-HMS–GRU"
-python quick_test/run_quick_test.py
-```
-
-Each test uses only data in this repository, needs no restricted data and no HEC-HMS
-installation, and ends with `QUICK TEST PASSED`. They check:
-
-* **Module 1:** the Rank Score (Eq. 1) gives the top-5 GCMs used in the paper; the saved
-  XGBoost models reproduce a 2015–2016 SSP585 bias-corrected sample.
-* **Module 2:** Table 2 from the calibrated `.basin` file; building a short HEC-HMS project
-  and writing HEC-DSS forcing; station-wise forcing and bias correction; result export and
-  statistics.
-* **Module 3:** the trained hybrid GRU matches Table 3 and reproduces the 2015–2016 SSP585
-  discharge used in the paper; the standalone GRU reproduces a 2021 sample.
-* **Module 4:** rating-curve fitting, and the saved models reproduce the stored stages.
-* **Module 5:** L-moment estimators against the HEC-SSP report; paper Table 7 and
-  Gumbel parameters.
-
-## Full run
-
-Run the modules in order. Each folder has a `run_moduleN.py` that runs all of that
-module's steps:
-
-```
-cd "1. GCM ranking and bias correction" && python run_module1.py
-cd "../2. HEC-HMS"                       && python run_module2.py
-cd "../3. Hybrid HEC-HMS–GRU"            && python run_module3.py
-cd "../4. XGBoost rating curve"          && python run_module4.py
-cd "../5. Flood frequency analysis"      && python run_module5.py
-```
-
-* All paths are relative to each module folder.
-* When a sibling module is present, its `Results/` are read directly. Otherwise the copy
-  in `Data/Inputs/` is used, so every module also runs on its own.
-* Steps that need restricted observations (model training and evaluation against observed
-  discharge or stage) print a message and are skipped when those data are absent.
+Scripts 06 and 07 also need HEC-HMS 4.10 (U.S. Army Corps of Engineers, free) and `pydsstools` 2.x
+to read and write HEC-DSS files. The Earth Engine scripts run in the Google Earth Engine Code Editor;
+the catchment and sub-basin polygons must first be uploaded as Earth Engine assets, and the asset
+paths at the top of each script changed accordingly.
 
 ## Data
 
-| Data | Source | In repository |
+The data are not redistributed here.
+
+| Data | Source | Access |
 |---|---|---|
-| NEX-GDDP-CMIP6 daily pr, tasmax, tasmin, rsds (basin-average and station-wise) | NASA, via Google Earth Engine (scripts in `GEE/`) | Yes |
-| Station rainfall, 12 gauges | Irrigation & Water Resources Department (IWRD), Government of Mizoram | Yes |
-| Daily min/max temperature | NOAA CPC Global Unified Temperature | Yes |
-| Solar radiation | ERA5 (ECMWF) | Yes |
-| Basin and sub-basin shapefiles, HEC-HMS basin model | Authors (derived from SRTM DEM) | Yes |
-| Trained models (XGBoost, GRU, scalers), model outputs | Authors | Yes |
-| Observed daily discharge and water level at Bairabi | Central Water Commission (CWC), India | **No (restricted)** |
+| Daily rainfall, 12 gauges, 1986–2024; soil texture | Irrigation and Water Resources Department (IWRD), Mizoram | On request to IWRD |
+| Daily discharge and stage at Bairabi, 2017–2022 | Central Water Commission (CWC), India | Restricted; on request to CWC |
+| Daily minimum and maximum temperature | NOAA CPC Global Unified Temperature | Public |
+| Surface solar radiation | ECMWF ERA5 | Public |
+| Climate projections | NASA NEX-GDDP-CMIP6 (via Google Earth Engine) | Public |
+| DEM | SRTM 30 m (USGS Earth Explorer) | Public |
+| Land use and land cover | Esri Sentinel-2 Land Cover, 2022 | Public |
 
-The CWC observations are restricted and cannot be redistributed. Every folder that would
-hold them (`Data/restricted/`, `Data/Observed/Bairabi_Discharge_CWC.csv`) is excluded by
-`.gitignore`. Researchers can request the data from CWC; the authors can share them
-with CWC approval. All results that depend on them (trained models, performance tables,
-projections) are included, so every downstream step can be reproduced without them.
-
-## Not included
-
-The terrain-based inundation mapping and the exposure analysis (Sections 3.4, 3.5, 4.6 and
-4.7) were carried out in ArcGIS Pro with standard Spatial Analyst tools, as described in the
-paper. They are not part of this repository.
+The calibrated HEC-HMS project, the trained GRU network and the derived data are available from the
+corresponding author on reasonable request.
 
 ## Citation
 
-See `CITATION.cff`, or cite the article above.
+See `CITATION.cff`. The code submitted with the first version of the manuscript is kept under the
+tag `v1-submitted`.
 
-## License
+## Licence
 
-MIT; see `LICENSE`. Third-party data keep their own terms of use.
+MIT (see `LICENSE`).
