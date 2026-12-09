@@ -1,20 +1,50 @@
 cff-version: 1.2.0
-message: "If you use this code, please cite the article below."
-title: "AHEAD: Assessing Hazard and Exposure under climate-Altered Discharge (code)"
+message: "If you use this software, please cite both the associated article and this software repository."
+title: "AHEAD: Assessing Hazard and Exposure under climate-Altered Discharge"
+version: "2.0.0"
+date-released: "2026-12-09"
+abstract: >
+  AHEAD is a hybrid framework that carries daily CMIP6 climate projections through river discharge and
+  stage to probabilistic flood hazard and exposure at the local scale in data-scarce mountain basins.
+  NEX-GDDP-CMIP6 forcing of five ranked GCMs is bias-corrected with quantile-trained XGBoost and quantile
+  delta mapping, and drives a hybrid HEC-HMS–GRU streamflow model. Discharge is converted to stage with a
+  Bayesian power-law rating curve fitted to the current rating period identified by change-point
+  detection. GEV flood frequency analysis by L-moments gives the design stages of four hazard classes,
+  which are mapped with a terrain-based cost-distance method and overlaid on buildings, critical
+  facilities and transport networks. The framework is applied to the Tlawng River Basin at Bairabi,
+  Mizoram, India, under SSP245 and SSP585.
+type: software
+url: "https://github.com/sagarbd33/Hybrid-Hydrology-AI-Flood-Hazard"
+repository-code: "https://github.com/sagarbd33/Hybrid-Hydrology-AI-Flood-Hazard"
 authors:
   - family-names: Debbarma
     given-names: Sagar
-    affiliation: "North Eastern Regional Institute of Science and Technology (NERIST)"
+    email: sagarbd33@gmail.com
+    affiliation: "Department of Agricultural Engineering, NERIST, Arunachal Pradesh, India"
   - family-names: Bandyopadhyay
     given-names: Arnab
-    affiliation: "North Eastern Regional Institute of Science and Technology (NERIST)"
+    email: arnabbandyo@yahoo.co.in
+    affiliation: "Department of Agricultural Engineering, NERIST, Arunachal Pradesh, India"
   - family-names: Bhadra
     given-names: Aditi
-    affiliation: "North Eastern Regional Institute of Science and Technology (NERIST)"
+    email: aditibhadra@yahoo.co.in
+    affiliation: "Department of Agricultural Engineering, NERIST, Arunachal Pradesh, India"
 license: MIT
-version: 2.0.0
-date-released: "2026-12-08"
-repository-code: "https://github.com/sagarbd33/Hybrid-Hydrology-AI-Flood-Hazard"
+keywords:
+  - flood hazard
+  - flood exposure
+  - climate change
+  - CMIP6
+  - hybrid hydrological modelling
+  - HEC-HMS
+  - GRU
+  - XGBoost
+  - bias correction
+  - Bayesian rating curve
+  - flood frequency analysis
+  - data-scarce basin
+  - Tlawng River
+  - Mizoram
 preferred-citation:
   type: article
   title: "AHEAD: a novel hybrid framework translating climate projections into local-scale flood hazard and exposure in a data-scarce mountain basin"
@@ -26,4 +56,4 @@ preferred-citation:
     - family-names: Bhadra
       given-names: Aditi
   journal: "Hydrological Sciences Journal"
-  notes: "Submitted"
+  notes: "Under review"
