@@ -78,7 +78,7 @@ model.summary()
 #%% Training with early stopping
 early = EarlyStopping(monitor="val_loss", mode="min", patience=20, restore_best_weights=True,
                       start_from_epoch=50, verbose=1)
-history = model.fit(X_train, y_train, epochs=300, batch_size=24, verbose=1,
+history = model.fit(X_train, y_train, epochs=150, batch_size=24, verbose=1,
                     validation_data=(X_test, y_test), callbacks=[early])
 
 #%% Performance: training, testing and independent validation (2021)

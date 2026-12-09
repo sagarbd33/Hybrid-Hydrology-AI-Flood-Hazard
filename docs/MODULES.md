@@ -159,7 +159,7 @@ SSP245 and SSP585 scenarios (15 runs).
 - Min–max scaling of inputs and target; 15-day look-back window (`N_STEPS = 15`).
 - 2018–2020 split 70/30 into training and testing (`train_test_split`, seed 42); 2021 kept for independent validation.
 - Network: GRU 256 (ReLU, L2 0.01) → GRU 128 → GRU 16, dropout 0.2 after each, Dense(1, swish).
-- Nadam (learning rate 0.001), MSE loss, batch size 24, early stopping on the validation loss (patience 20,
+- Nadam (learning rate 0.001), MSE loss, batch size 24, at most 150 epochs, early stopping on the validation loss (patience 20,
   best weights restored).
 - Metrics: NSE, RMSE, MAE, PBIAS, R².
 
